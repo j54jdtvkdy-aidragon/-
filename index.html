@@ -56,6 +56,34 @@ button.act,.btn{background:var(--gold);color:#222;border:0;padding:9px 16px;min-
 .wheel,.side,.lbl{scroll-margin-top:150px}
 .wheel{display:block;width:100%;max-width:300px;aspect-ratio:1;margin:4px auto}
 @media(prefers-reduced-motion:reduce){.card.new,.card.flip,.banner,.side.win{animation-duration:.01s}}
+[hidden]{display:none!important}
+.bar{padding:0 0 10px}
+#modal{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.mbg{position:absolute;inset:0;background:#000b}
+.mbox{position:relative;width:100%;max-width:760px;max-height:90vh;overflow:auto;background:#0d2a1d;border:2px solid var(--gold);border-radius:14px 14px 0 0;padding:14px max(16px,env(safe-area-inset-left,0px)) calc(16px + env(safe-area-inset-bottom,0px))}
+@media(min-width:760px){#modal{align-items:center}.mbox{border-radius:14px}}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:-14px;background:#0d2a1d;padding:8px 0;margin-top:-8px}
+.mhead .btn{white-space:nowrap;flex:none}
+.mhead b{color:var(--gold);font-size:18px}
+.mbody h3{margin:16px 0 6px;color:var(--gold);font-size:15px}
+.mbody p,.mbody li{font-size:14px;line-height:1.7;margin:4px 0}
+.mbody ul{padding-left:20px;margin:4px 0}
+.tw{overflow-x:auto}
+.mbody table{border-collapse:collapse;width:100%;font-size:13px;min-width:460px}
+.mbody th,.mbody td{border:1px solid #fff3;padding:6px 8px;text-align:left;vertical-align:top}
+.mbody th{background:#0006;color:var(--gold);white-space:nowrap}
+.mbody td.pay{white-space:nowrap;font-weight:700;color:var(--gold)}
+.zn{position:absolute;z-index:2;display:block;cursor:pointer}
+.zn::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;opacity:.3;pointer-events:none}
+.zn:hover{background:#ffe06666}
+.zn.zr,.zn.zsr{right:-12px;top:20%;width:24px;height:60%}
+.zn.zb,.zn.zsb{bottom:-12px;left:20%;height:24px;width:60%}
+.zn.zc{right:-14px;bottom:-14px;width:28px;height:28px;z-index:3;border-radius:50%}
+.zn.zsb::after,.zn.zsr::after{border-radius:2px;opacity:.45}
+.rt .zn i{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4}
+.zero{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.zero .bet{flex:1 1 90px;min-height:48px;padding:4px}
+.bk{font-size:12px;opacity:.9;margin:6px 0}
 small{opacity:.75}
 .rt.v{grid-template-columns:repeat(3,1fr);max-width:none}
 .rt.v .z{grid-column:1/4;display:grid;grid-template-columns:1fr 1fr;gap:2px}
@@ -81,7 +109,9 @@ small{opacity:.75}
   <div class="chips" id="chips"></div>
 </header>
 <nav id="tabs"></nav>
+<div class="bar"><button class="btn sub" id="rulesBtn">ルール・配当を見る</button></div>
 <main><div class="table" id="game"></div><p><small>※ 擬似通貨によるゲームです。実際のお金は使用しません。</small></p></main>
+<div id="modal" hidden><div class="mbg" id="mbg"></div><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle"><div class="mhead"><b id="mtitle"></b><button class="btn sub" id="mclose">閉じる</button></div><div class="mbody" id="mbody"></div></div></div>
 
 <script>
 // ---------- 共通 ----------
@@ -332,16 +362,31 @@ function Roulette(root,us){
   let bets={},hist=store.get('rh'+(us?'u':'e'),[]),msg='チップをクリックして賭け、スピン!',cur=null,busy=false;
   let Wang=0,ball={a:0,r:197,show:false},landed=-1;
   const sum=()=>Object.values(bets).reduce((a,b)=>a+b,0);
-  const minOf=k=>k.startsWith('n:')?100:500;
+  const minOf=k=>k.startsWith('n:')||k.startsWith('i:')?100:500;
+  const PAYM={2:18,3:12,4:9,5:7,6:6},num=(a,b)=>a-b;
   const valid=()=>sum()>0&&Object.entries(bets).every(([k,a])=>a>=minOf(k));
   const win=(k,n)=>{
     if(k.startsWith('n:'))return k.slice(2)===n?36:0;
+    if(k.startsWith('i:')){const L=k.slice(2).split(',');return L.includes(n)?PAYM[L.length]:0}
     if(n==='0'||n==='00')return 0;const x=+n;
     switch(k){case'red':return col(n)=='R'?2:0;case'black':return col(n)=='B'?2:0;
       case'odd':return x%2?2:0;case'even':return x%2?0:2;case'low':return x<=18?2:0;case'high':return x>=19?2:0;
       case'd1':return x<=12?3:0;case'd2':return x>12&&x<=24?3:0;case'd3':return x>24?3:0;
       case'c1':return x%3==1?3:0;case'c2':return x%3==2?3:0;case'c3':return x%3==0?3:0}return 0};
-  const cell=(k,label,cls,style='')=>`<div class="${cls}" data-k="${k}" style="${style}">${label}${bets[k]?`<i>${bets[k]}</i>`:''}</div>`;
+  const cell=(k,label,cls,style='',extra='')=>`<div class="${cls}" data-k="${k}" style="${style}">${label}${bets[k]?`<i>${bets[k]}</i>`:''}${extra}</div>`;
+  const zone=(cls,nums)=>{const k='i:'+nums.join(',');return `<span class="zn ${cls}" data-k="${k}">${bets[k]?`<i>${bets[k]}</i>`:''}</span>`};
+  function zones(M,i,j,horiz){
+    const R=M.length,C=M[0].length,n=M[i][j];let h='';
+    if(j+1<C)h+=zone('zr',[n,M[i][j+1]].sort(num));
+    if(i+1<R)h+=zone('zb',[n,M[i+1][j]].sort(num));
+    if(j+1<C&&i+1<R)h+=zone('zc',[n,M[i][j+1],M[i+1][j],M[i+1][j+1]].sort(num));
+    if(horiz&&i==R-1){h+=zone('zsb',M.map(r=>r[j]).sort(num));if(j+1<C)h+=zone('zc',M.map(r=>r[j]).concat(M.map(r=>r[j+1])).sort(num))}
+    if(!horiz&&j==C-1){h+=zone('zsr',M[i].slice().sort(num));if(i+1<R)h+=zone('zc',M[i].concat(M[i+1]).sort(num))}
+    return h}
+  const NAMES={red:'赤',black:'黒',odd:'奇数',even:'偶数',low:'1-18',high:'19-36',d1:'1st12',d2:'2nd12',d3:'3rd12',c1:'コラム1',c2:'コラム2',c3:'コラム3'};
+  const betName=k=>{if(k.startsWith('n:'))return k.slice(2);if(!k.startsWith('i:'))return NAMES[k]||k;
+    const L=k.slice(2).split(','),z=L.includes('0')||L.includes('00');
+    return ({2:'スプリット',3:z?'トリオ':'ストリート',4:z?'ファースト4':'コーナー',5:'ファイブナンバー',6:'シックスライン'}[L.length])+'('+L.join('-')+')'};
   function drawWheel(){
     const cv=$('#wheel',root);if(!cv)return;
     const x=cv.getContext('2d'),C=300,TAU=Math.PI*2;
@@ -375,25 +420,29 @@ function Roulette(root,us){
     const vert=innerWidth<=600;
     const left=us?`<div style="display:grid;grid-template-rows:1fr 1fr;gap:2px;grid-row:1/4">${cell('n:0','0','G')}${cell('n:00','00','G')}</div>`
                   :`<div style="display:grid;grid-row:1/4">${cell('n:0','0','G')}</div>`;
-    let nums='';
-    if(vert){for(let r=0;r<12;r++)for(let c=1;c<=3;c++){const n=r*3+c;nums+=cell('n:'+n,n,col(n))}}
-    else for(let r=3;r>=1;r--)for(let c=0;c<12;c++){const n=c*3+r;nums+=cell('n:'+n,n,col(n))}
+    const M=vert?Array.from({length:12},(_,r)=>[1,2,3].map(c=>r*3+c)):[3,2,1].map(r=>Array.from({length:12},(_,c)=>c*3+r));
+    let nums='';M.forEach((row,i)=>row.forEach((n,j)=>{nums+=cell('n:'+n,n,col(n),'',zones(M,i,j,!vert))}));
     let g=vert?`<div class="rt v"><div class="z">${cell('n:0','0','G')}${us?cell('n:00','00','G'):''}</div>${nums}</div>`
           :`<div class="rt" style="grid-template-rows:repeat(3,1fr)">${left}${nums}</div>`;
     if(vert&&!us)g=g.replace('class="z"','class="z" style="grid-template-columns:1fr"');
+    const ZERO=us?[['0,00','0-00'],['0,1','0-1'],['0,2','0-2'],['00,2','00-2'],['00,3','00-3'],['0,1,2','0-1-2 トリオ'],['0,00,2','0-00-2 トリオ'],['00,2,3','00-2-3 トリオ'],['0,00,1,2,3','ファイブナンバー 6:1']]
+      :[['0,1','0-1'],['0,2','0-2'],['0,3','0-3'],['0,1,2','0-1-2 トリオ'],['0,2,3','0-2-3 トリオ'],['0,1,2,3','ファースト4 0-1-2-3']];
+    const zeroPanel=`<div class="lbl" style="margin-top:8px">0付近の組み合わせ</div><div class="zero">${ZERO.map(([n,l])=>{const k='i:'+n;return `<div class="bet" data-k="${k}" style="font-size:12px">${l}<b>${bets[k]||''}</b></div>`}).join('')}</div>`;
+    const bk=Object.keys(bets).length?`<div class="bk">ベット内訳: ${Object.entries(bets).map(([k,a])=>`${betName(k)} ${a}`).join(' / ')}</div>`:'';
     root.innerHTML=`
-      <div class="lbl">${us?'アメリカン (0 / 00)':'ヨーロピアン (0)'} / 最低ベット: 数字 100円・外側 500円(各1箇所ごと) / ストレート 35:1 / 外側 1:1 / ダース・コラム 2:1 / 0・00 は外側ベットすべて負け</div>
+      <div class="lbl">${us?'アメリカン (0 / 00)':'ヨーロピアン (0)'} / 最低ベット: 内側(数字・境目)100円・外側500円(各1箇所ごと) / 数字の境目や角をタップするとスプリット・コーナーなどに賭けられます(詳しくは「ルール・配当」)</div>
       <canvas class="wheel" id="wheel" width="600" height="600"></canvas>
       <div class="row" style="justify-content:center"><div class="big" style="background:${cur==null?'#0003':COL[col(cur)]}">${cur==null?'-':cur}</div>
         <div class="hist">${hist.slice(-12).reverse().map(n=>`<span style="background:${COL[col(n)]}">${n}</span>`).join('')}</div></div>
       <div class="msg">${msg}</div>
-      <div style="overflow-x:auto">
+      <div style="overflow-x:auto;padding:12px">
       ${g}
+      ${zeroPanel}
       <div class="row" style="max-width:760px;margin-top:6px">${['c1','c2','c3'].map((k,i)=>`<div class="bet" data-k="${k}" style="flex:1">コラム${i+1} (2:1)<b>${bets[k]||''}</b></div>`).join('')}</div>
       <div class="row" style="max-width:760px">${[['d1','1st 12'],['d2','2nd 12'],['d3','3rd 12']].map(([k,l])=>`<div class="bet" data-k="${k}" style="flex:1">${l} (2:1)<b>${bets[k]||''}</b></div>`).join('')}</div>
       <div class="row out" style="max-width:760px">${[['low','1-18'],['even','EVEN'],['red','RED'],['black','BLACK'],['odd','ODD'],['high','19-36']].map(([k,l])=>`<div class="bet" data-k="${k}" style="flex:1;${k=='red'?'background:#b32424':k=='black'?'background:#111':''}">${l}<b>${bets[k]||''}</b></div>`).join('')}</div>
       </div>
-      <div class="row">合計ベット: <b>${sum()}</b>
+      ${bk}<div class="row">合計ベット: <b>${sum()}</b>
         <button class="btn sub" data-a="clr" ${busy?'disabled':''}>クリア</button>
         <button class="btn" data-a="spin" ${busy||!valid()?'disabled':''}>スピン</button>${sum()&&!valid()?'<span class="lbl">最低ベット未満の箇所があります</span>':''}</div>`;
     drawWheel();
@@ -421,14 +470,14 @@ function Roulette(root,us){
   }
   function finish(res,k){
     cur=res;landed=k;
-    let ret=0,stake=sum(),straight=false;
-    for(const[kk,a]of Object.entries(bets)){const m=win(kk,cur);ret+=a*m;if(kk.startsWith('n:')&&m)straight=true}
+    let ret=0,stake=sum(),straight=false,bigIn=false;
+    for(const[kk,a]of Object.entries(bets)){const m=win(kk,cur);ret+=a*m;if(kk.startsWith('n:')&&m)straight=true;if(kk.startsWith('i:')&&m)bigIn=true}
     const net=yen(ret-stake);Bank.add(ret);bets={};busy=false;
     hist.push(cur);hist=hist.slice(-50);store.set('rh'+(us?'u':'e'),hist);
     msg=`結果: ${cur} (${{R:'赤',B:'黒',G:'緑'}[col(cur)]})  ${net>=0?'+':''}${net}`;
     Fx.tone(330,.15,'triangle',.08);
     render();
-    Fx.result(net,stake,straight?'STRAIGHT UP! +'+net.toLocaleString():'',straight);
+    Fx.result(net,stake,straight?'STRAIGHT UP! +'+net.toLocaleString():'',straight||bigIn);
   }
   let wasV=innerWidth<=600;window.onresize=()=>{const v=innerWidth<=600;if(v!=wasV){wasV=v;if(!busy)render()}};
   root.onclick=e=>{
@@ -442,6 +491,33 @@ function Roulette(root,us){
   render();
 }
 
+
+// ---------- ルール表示 ----------
+const T=(head,rows)=>`<div class="tw"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${i==r.length-1&&/:1|倍|%/.test(c)&&c.length<14?'pay':''}">${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+function rulesHtml(i){
+  if(i<2)return `<h3>基本</h3><ul><li>${i==0?'8デッキ':'1デッキ'}を使用。残りが25%を切るとシャッフルします。</li><li>最低ベット500円。カードの数え方は 2〜10=数字、J・Q・K=10、A=1または11。</li><li>合計を21に近づけます。21を超えるとバストで負けです。</li><li>ディーラーは16以下で引き続け、ソフト17(Aを11と数えた17)を含む17以上でスタンドします。</li><li>ディーラーのアップカードがA/10のときは、ディーラーがブラックジャックか先に確認し、そうなら全ハンドが負け(プレイヤーのBJはプッシュ)です。</li></ul>
+  <h3>アクション</h3>${T(['操作','ルール'],[['ヒット','カードを1枚引く。'],['スタンド','そのハンドを確定する。'],['ダブル','最初の2枚のときだけ可能。ベットを2倍にして1枚だけ引いて終了。'],['スプリット','最初の2枚が同じ点数(10・J・Q・Kは全て10点扱い)のとき分割し、同額を追加ベット。最大4ハンドまで。Aのスプリットは各ハンド1枚のみ追加。'],['インシュランス・サレンダー','ありません。']])}
+  <h3>配当</h3>${T(['結果','配当'],[['勝ち','1:1'],['ブラックジャック(最初の2枚で21)','3:2'],['プッシュ(同点)','ベット返却'],['スプリット後の21','通常の21扱い(ブラックジャックにはならない)']])}`;
+  if(i==2)return `<h3>基本</h3><ul><li>8デッキを使用。プレイヤーとバンカーのどちらが9に近いかを予想します。</li><li>カードの点数は A=1、2〜9=数字、10・J・Q・K=0。合計の1の位が手の点数です(例: 7+8=15→5)。</li><li>最低ベット: プレイヤー/バンカー/タイは500円、サイドベットは100円。サイドベットだけでは遊べません。</li></ul>
+  <h3>第3カードのルール</h3><ul><li>どちらかが8または9(ナチュラル)なら、そこで終了。</li><li>プレイヤー: 0〜5で3枚目を引く。6〜7はスタンド。</li><li>バンカー: プレイヤーがスタンドなら0〜5で引く。プレイヤーが引いた場合はプレイヤーの3枚目の数字で決まります。</li></ul>
+  ${T(['バンカーの点数','プレイヤーの3枚目が次のとき引く'],[['0〜2','常に引く'],['3','8以外'],['4','2〜7'],['5','4〜7'],['6','6〜7'],['7','引かない']])}
+  <h3>ベットと配当</h3>${T(['ベット','条件','配当'],[['プレイヤー','プレイヤーの勝ち','1:1'],['バンカー','バンカーの勝ち(5%コミッション)','0.95:1'],['タイ','同点。このときP/Bのベットは返却','8:1'],['Pペア / Bペア','最初の2枚が同じ数字(スートは問わない)','11:1'],['スモールタイガー','バンカーが2枚の6で勝つ','22:1'],['ビッグタイガー','バンカーが3枚の6で勝つ','50:1'],['タイガータイ','6対6のタイ','100:1'],['タイガーペア','P/Bどちらかがペア。両方がペアなら20:1','4:1']])}`;
+  const us=i==4;
+  return `<h3>賭け方(タップ位置)</h3><ul><li>数字のマス中央をタップ → ストレートアップ(1つの数字)。</li><li>隣り合う数字の境目をタップ → スプリット(2つの数字)。</li><li>4つの数字が交わる点をタップ → コーナー。</li><li>数字盤の外側の端をタップ → ストリート(3つ並び)。隣り合う2つのストリートの交点 → シックスライン(6つ)。</li><li>0付近は数字盤の下の「0付近の組み合わせ」ボタンから賭けます。</li><li>盤面に出る小さな点が、タップできる位置の目印です。置いたチップは金額のバッジで表示され、画面下に内訳も出ます。</li><li>同じ場所を何度でもタップして積み増せます。選択中のチップ額が1回に加算されます。</li></ul>
+  <h3>配当表(賭け金に加えて返却)</h3>${T(['ベット','対象','配当'],[
+    ['ストレートアップ','1つの数字','35:1'],['スプリット','隣り合う2つ','17:1'],['ストリート','横1列の3つ','11:1'],['トリオ','0付近の3つ'+(us?'(0-1-2 / 0-00-2 / 00-2-3)':'(0-1-2 / 0-2-3)'),'11:1'],['コーナー','4つの角','8:1'],
+    us?['ファイブナンバー','0・00・1・2・3','6:1']:['ファースト4','0・1・2・3','8:1'],
+    ['シックスライン','隣り合う2列の6つ','5:1'],['コラム','縦1列の12個','2:1'],['ダース','1-12 / 13-24 / 25-36','2:1'],['赤/黒・奇数/偶数・1-18/19-36','18個','1:1']])}
+  <h3>0${us?'・00':''}のルール</h3><ul><li>${us?'0と00の2つの緑があるアメリカンルールです(理論上の還元率 約94.7%)。':'0の1つだけのヨーロピアンルールです(理論上の還元率 約97.3%)。'}</li><li>0${us?'・00':''}が出ると、赤黒・奇偶・ハイロー・ダース・コラムなど外側ベットはすべて負けです(返却・ラ・パルタージュなし)。</li><li>0${us?'・00':''}自体に賭けた内側ベット(ストレート・スプリットなど)は通常どおり配当されます。</li></ul>
+  <h3>最低ベット</h3><ul><li>内側(数字・スプリット・ストリート・コーナーなど): 1箇所につき100円以上。</li><li>外側(赤黒・奇偶・ハイロー・ダース・コラム): 1箇所につき500円以上。</li><li>最低額に届かない箇所があるとスピンできません。</li></ul>`;
+}
+const GNAMES=['ブラックジャック (8デッキ)','ブラックジャック (1デッキ)','バカラ (タイ・タイガー)','ルーレット (ヨーロピアン 0)','ルーレット (アメリカン 0/00)'];
+let curGame=0;
+function openRules(){$('#mtitle').textContent=GNAMES[curGame]+' のルール';$('#mbody').innerHTML=rulesHtml(curGame);$('#modal').hidden=false;$('.mbox').scrollTop=0}
+const closeRules=()=>{$('#modal').hidden=true};
+$('#rulesBtn').onclick=openRules;$('#mclose').onclick=closeRules;$('#mbg').onclick=closeRules;
+document.addEventListener('keydown',e=>{if(e.key=='Escape')closeRules()});
+
 // ---------- タブ ----------
 const GAMES=[
   ['ブラックジャック (8デッキ)',r=>Blackjack(r,8)],
@@ -451,7 +527,7 @@ const GAMES=[
   ['ルーレット (アメリカン 0/00)',r=>Roulette(r,true)]];
 const tabs=$('#tabs');
 tabs.innerHTML=GAMES.map((g,i)=>`<button data-i="${i}">${g[0]}</button>`).join('');
-function open(i){[...tabs.children].forEach((b,j)=>b.classList.toggle('on',i==j));const g=$('#game');g.onclick=null;window.onresize=null;GID++;GAMES[i][1](g);store.set('tab',i)}
+function open(i){curGame=i;[...tabs.children].forEach((b,j)=>b.classList.toggle('on',i==j));const g=$('#game');g.onclick=null;window.onresize=null;GID++;GAMES[i][1](g);store.set('tab',i)}
 tabs.onclick=e=>{const i=e.target.dataset.i;if(i!=null)open(+i)};
 open(store.get('tab',0));
 </script>
