@@ -89,7 +89,8 @@ tr.me td{background:#fff1c2} tr.best td:first-child{box-shadow:inset 4px 0 #3ec4
   <div class="sec">
     <h2>手牌 <span class="small">（牌をクリックで打牌）</span></h2>
     <div class="hand" id="hand"></div>
-    <div class="act"><button class="btn tsumo" id="tsumoBtn" style="display:none">ツモ！</button></div>
+    <div class="act"><button class="btn tsumo" id="tsumoBtn" style="display:none">ツモ！</button>
+    <button class="btn" id="undoBtn">↩ 1手戻る</button></div>
   </div>
 
   <div id="msg"></div>
@@ -269,7 +270,7 @@ function newGame() {
     wall.push({ id: uid++, k, red: k % 9 === 4 && n === 0 ? 1 : 0 });   // 5m,5p,5s に赤1枚ずつ
   for (let i = wall.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [wall[i], wall[j]] = [wall[j], wall[i]]; }
   G = { wall, hand: sortTiles(wall.splice(0, 13)), drawn: null, disc: [], discCnt: Array(27).fill(0),
-        hist: [], turn: 0, limit: opt.limit, over: null, sel: -1, an: [], sh: 0 };
+        hist: [], undo: [], turn: 0, limit: opt.limit, over: null, sel: -1, an: [], sh: 0 };
   draw();
   render();
 }
@@ -280,10 +281,21 @@ function draw() {
   G.an = analyze(all, G.discCnt);
   G.sh = shanten(counts(all));
 }
+function pushUndo() {
+  G.undo.push({ wall: G.wall.slice(), hand: G.hand.slice(), drawn: G.drawn, disc: G.disc.slice(), discCnt: G.discCnt.slice(),
+                hist: G.hist.slice(), turn: G.turn, over: G.over, sel: G.sel, an: G.an, sh: G.sh });
+}
+function undo() {
+  if (!G || !G.undo.length) return;
+  const u = G.undo.pop();
+  Object.assign(G, u);
+  render();
+}
 function discard(id) {
   if (!G || G.over) return;
   const all = G.hand.concat(G.drawn), t = all.find(x => x.id === id);
   if (!t) return;
+  pushUndo();
   const mine = G.an.find(o => o.k === t.k), best = G.an[0];
   G.hist.push({ turn: G.turn, hand: G.hand, drawn: G.drawn, disc: t, opts: G.an,
                 ok: mine.s === best.s && mine.total === best.total });
@@ -300,6 +312,7 @@ function discard(id) {
 }
 function tsumo() {
   if (!G || G.over || G.sh !== -1) return;
+  pushUndo();
   const reds = G.hand.concat(G.drawn).filter(t => t.red).length;
   G.over = { type: 'win', reds };
   render();
@@ -326,6 +339,7 @@ function render() {
   let h = G.hand.map(cell).join('');
   if (G.drawn) h += '<span class="gap"></span>' + cell(G.drawn);
   $('hand').innerHTML = h;
+  $('undoBtn').disabled = !G.undo.length;
   $('tsumoBtn').style.display = !G.over && G.sh === -1 ? '' : 'none';
 
   // メッセージ
@@ -384,6 +398,7 @@ function renderReview() {
 $('hand').addEventListener('click', e => { const b = e.target.closest('.tw'); if (b) discard(+b.dataset.id); });
 $('hist').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { G.sel = +b.dataset.i; render(); } });
 $('tsumoBtn').onclick = tsumo;
+$('undoBtn').onclick = undo;
 $('newBtn').onclick = newGame;
 $('optSh').onchange = e => { opt.sh = e.target.checked; saveOpt(); render(); };
 $('optHint').onchange = e => { opt.hint = e.target.checked; saveOpt(); render(); };
