@@ -223,7 +223,7 @@ function analyze(tiles14, disc) {
     }
     c[k]++;
     // 1シャンテンになる打牌: 受入れ牌のうち「良型テンパイ」になるもの
-    // 良型 = 待ちが2種類以上で、待ち牌の残り枚数が合計6枚以上（両面・変則多面張。シャンポン・辺張・嵌張・単騎は除く）
+    // 良型 = 待ちが2種類以上で、待ち牌の残り枚数が合計6枚以上、かつシャンポン形でない（両面・変則多面張。辺張・嵌張・単騎も除く）
     let good = 0;
     const goodSet = [];
     if (s === 1) {
@@ -234,15 +234,15 @@ function analyze(tiles14, disc) {
           if (!c[d]) continue;
           c[d]--;
           if (shanten(c) === 0) {
-            let kinds = 0, tot = 0;
+            let kinds = 0, tot = 0, allPair = true;
             for (let w = 0; w < 27; w++) {
               const rem = 4 - c[w] - disc[w] - (w === k ? 1 : 0) - (w === d ? 1 : 0);
               if (rem <= 0) continue;
               c[w]++;
-              if (shanten(c) === -1) { kinds++; tot += rem; }
+              if (shanten(c) === -1) { kinds++; tot += rem; if (c[w] < 2) allPair = false; }
               c[w]--;
             }
-            if (kinds >= 2 && tot >= 6) ok = true;
+            if (kinds >= 2 && tot >= 6 && !allPair) ok = true;   // 待ち牌がすべて手牌で対子 = シャンポン形は除外
           }
           c[d]++;
         }
@@ -391,7 +391,7 @@ function renderReview() {
   }).join('');
   $('rev').innerHTML = `<div class="rev"><h3>${x.turn}巡目の打牌（受入れ＝残り牌の枚数。自分の手牌・河は除く）</h3>
     <div class="hand">${handHTML}</div>
-    <table><tr><th>打牌</th>${opt.sh ? '<th>打牌後</th>' : ''}<th>受入れ</th><th>有効牌</th></tr>${rows}</table><p class="note">良型テンパイ＝ツモってテンパイになり、待ちが2種類以上・残り6枚以上（両面や変則多面張）になる牌。黄色の牌が該当します。</p></div>`;
+    <table><tr><th>打牌</th>${opt.sh ? '<th>打牌後</th>' : ''}<th>受入れ</th><th>有効牌</th></tr>${rows}</table><p class="note">良型テンパイ＝ツモってテンパイになり、待ちが2種類以上・残り6枚以上で、シャンポンではない（両面や変則多面張）になる牌。黄色の牌が該当します。</p></div>`;
 }
 
 /* ===== イベント ===== */
