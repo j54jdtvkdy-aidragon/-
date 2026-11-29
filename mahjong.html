@@ -55,11 +55,14 @@ table{width:100%;border-collapse:collapse;font-size:.88rem}
 th,td{padding:5px 6px;border-bottom:1px solid #ddd5b8;text-align:left;vertical-align:middle}
 th{font-size:.75rem;color:#6b6648}
 tr.me td{background:#fff1c2} tr.best td:first-child{box-shadow:inset 4px 0 #3ec46d}
-.tag{display:inline-block;font-size:.68rem;border-radius:4px;padding:0 5px;margin-right:3px;color:#fff;font-weight:700}
+.tag{white-space:nowrap;display:inline-block;font-size:.68rem;border-radius:4px;padding:0 5px;margin-right:3px;color:#fff;font-weight:700}
 .tag.me{background:#e08a00} .tag.best{background:#2aa557}
 .uk{display:flex;flex-wrap:wrap;gap:3px}
 .uk .u{display:flex;flex-direction:column;align-items:center;font-size:.68rem;line-height:1.2}
+.uk .u.gd{background:#ffe27a;border-radius:5px;outline:2px solid #e0a800;font-weight:700}
+.gtot{font-size:.68rem;font-weight:700;color:#8a5a00;line-height:1.3}
 .uk .u .tile{--tw:clamp(18px,4.2vw,26px)}
+.note{font-size:.72rem;color:#6b6648;margin:8px 0 0}
 .total{font-weight:800;font-size:1rem}
 .small{font-size:.8rem;color:#cfe6d8}
 </style>
@@ -218,7 +221,35 @@ function analyze(tiles14, disc) {
       c[t]--;
     }
     c[k]++;
-    opts.push({ k, s, uk, total });
+    // 1シャンテンになる打牌: 受入れ牌のうち「良型テンパイ」になるもの
+    // 良型 = 待ちが2種類以上で、待ち牌の残り枚数が合計6枚以上（両面・変則多面張。シャンポン・辺張・嵌張・単騎は除く）
+    let good = 0;
+    const goodSet = [];
+    if (s === 1) {
+      for (const u of uk) {
+        c[u.t]++;
+        let ok = false;
+        for (let d = 0; d < 27 && !ok; d++) {
+          if (!c[d]) continue;
+          c[d]--;
+          if (shanten(c) === 0) {
+            let kinds = 0, tot = 0;
+            for (let w = 0; w < 27; w++) {
+              const rem = 4 - c[w] - disc[w] - (w === k ? 1 : 0) - (w === d ? 1 : 0);
+              if (rem <= 0) continue;
+              c[w]++;
+              if (shanten(c) === -1) { kinds++; tot += rem; }
+              c[w]--;
+            }
+            if (kinds >= 2 && tot >= 6) ok = true;
+          }
+          c[d]++;
+        }
+        c[u.t]--;
+        if (ok) { good += u.n; goodSet.push(u.t); }
+      }
+    }
+    opts.push({ k, s, uk, total, good, goodSet });
   }
   opts.sort((a, b) => a.s - b.s || b.total - a.total || a.k - b.k);
   return opts;
@@ -289,7 +320,7 @@ function render() {
   const byK = {}; G.an.forEach(o => byK[o.k] = o);
   const cell = t => {
     let lab = '';
-    if (opt.hint && byK[t.k]) lab = (opt.sh ? (byK[t.k].s < 0 ? '和了' : byK[t.k].s === 0 ? '聴' : byK[t.k].s + '向') + '<br>' : '') + byK[t.k].total + '枚';
+    if (opt.hint && byK[t.k]) lab = (opt.sh ? (byK[t.k].s < 0 ? '和了' : byK[t.k].s === 0 ? '聴' : byK[t.k].s + '向') + '<br>' : '') + byK[t.k].total + '枚' + (byK[t.k].s === 1 ? '<br>良' + byK[t.k].good : '');
     return `<button class="tw" data-id="${t.id}" ${G.over ? 'disabled' : ''} title="${tname(t.k)}${t.red ? '(赤)' : ''}を切る">${tileHTML(t.k, t.red)}<span class="lab">${lab}</span></button>`;
   };
   let h = G.hand.map(cell).join('');
@@ -313,7 +344,7 @@ function render() {
   }
   if (G.hist.length && !G.over) {
     const l = G.hist[G.hist.length - 1], m = l.opts.find(o => o.k === l.disc.k), b = l.opts[0];
-    msg += `<div class="msg">直前の打牌：<b>${tname(l.disc.k)}</b> → 受入れ ${m.total}枚${opt.sh ? '（' + shLabel(m.s) + '）' : ''}　` +
+    msg += `<div class="msg">直前の打牌：<b>${tname(l.disc.k)}</b> → 受入れ ${m.total}枚${m.s === 1 ? '（うち良型テンパイ ' + m.good + '枚）' : ''}${opt.sh ? '（' + shLabel(m.s) + '）' : ''}　` +
       (l.ok ? '<span class="good">✔ 最善（同等）</span>'
             : `<span class="bad">最善は ${tname(b.k)}（受入れ ${b.total}枚${opt.sh ? '・' + shLabel(b.s) : ''}）</span>`) + '</div>';
   }
@@ -326,8 +357,9 @@ function render() {
   renderReview();
 }
 
-function ukHTML(uk) {
-  return uk.length ? '<div class="uk">' + uk.map(u => `<div class="u">${tileHTML(u.t, 0)}${u.n}枚</div>`).join('') + '</div>' : '<span class="small">なし</span>';
+function ukHTML(uk, gs) {
+  gs = gs || [];
+  return uk.length ? '<div class="uk">' + uk.map(u => `<div class="u${gs.includes(u.t) ? ' gd' : ''}">${tileHTML(u.t, 0)}${u.n}枚</div>`).join('') + '</div>' : '<span class="small">なし</span>';
 }
 function renderReview() {
   const x = G.hist[G.sel];
@@ -340,12 +372,12 @@ function renderReview() {
     const isMe = o.k === x.disc.k, isBest = o.s === best.s && o.total === best.total;
     return `<tr class="${isMe ? 'me' : ''} ${isBest ? 'best' : ''}">
       <td>${isBest ? '<span class="tag best">最善</span>' : ''}${isMe ? '<span class="tag me">あなた</span>' : ''}<br>打 ${tileHTML(o.k, 0, 'mini')}</td>
-      ${opt.sh ? `<td>${shLabel(o.s)}</td>` : ''}
-      <td class="total">${o.total}枚</td><td>${ukHTML(o.uk)}</td></tr>`;
+      ${opt.sh ? `<td style="white-space:nowrap">${shLabel(o.s)}</td>` : ''}
+      <td class="total">${o.total}枚${o.s === 1 ? `<div class="gtot">良型テンパイ ${o.good}枚</div>` : ''}</td><td>${ukHTML(o.uk, o.goodSet)}</td></tr>`;
   }).join('');
   $('rev').innerHTML = `<div class="rev"><h3>${x.turn}巡目の打牌（受入れ＝残り牌の枚数。自分の手牌・河は除く）</h3>
     <div class="hand">${handHTML}</div>
-    <table><tr><th>打牌</th>${opt.sh ? '<th>打牌後</th>' : ''}<th>受入れ</th><th>有効牌</th></tr>${rows}</table></div>`;
+    <table><tr><th>打牌</th>${opt.sh ? '<th>打牌後</th>' : ''}<th>受入れ</th><th>有効牌</th></tr>${rows}</table><p class="note">良型テンパイ＝ツモってテンパイになり、待ちが2種類以上・残り6枚以上（両面や変則多面張）になる牌。黄色の牌が該当します。</p></div>`;
 }
 
 /* ===== イベント ===== */
