@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1人麻雀 牌効率練習</title>
+<style>
+:root{
+  --felt:#1d5b3f; --felt2:#164a33; --panel:#fffdf6; --ink:#1c1c1c;
+  --man:#c0282d; --pin:#1b5cb8; --sou:#1c8a4a; --accent:#f2b705;
+  --tw:clamp(26px,6.4vw,46px); --rw:clamp(18px,4vw,28px);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--felt2);color:#f5f5f0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.5}
+.wrap{max-width:900px;margin:0 auto;padding:12px 16px 40px}
+h1{font-size:1.25rem;margin:4px 0 10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:rgba(0,0,0,.25);padding:8px 12px;border-radius:10px}
+.bar label{display:flex;align-items:center;gap:5px;font-size:.9rem;cursor:pointer}
+button.btn{background:var(--accent);color:#2b2200;border:0;border-radius:8px;padding:7px 14px;font-weight:700;font-size:.95rem;cursor:pointer}
+button.btn:disabled{opacity:.4;cursor:default}
+select{padding:4px;border-radius:6px}
+.info{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0;font-size:.95rem}
+.info b{color:var(--accent)}
+.sh{font-size:1.05rem;font-weight:700;background:rgba(0,0,0,.3);padding:2px 12px;border-radius:99px}
+.sh.hidden{display:none}
+.sec{background:var(--felt);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;margin:10px 0}
+.sec h2{font-size:.85rem;margin:0 0 6px;color:#cfe6d8;font-weight:600}
+.river{display:flex;flex-wrap:wrap;gap:2px;min-height:calc(var(--rw)*1.4 + 4px)}
+.river .tile{--tw:var(--rw)}
+.hand{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end}
+.hand .gap{width:calc(var(--tw)*.5)}
+.tw{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;font-size:.7rem}
+.tw:hover .tile,.tw:focus-visible .tile{transform:translateY(-6px)}
+.tw .lab{min-height:1.1em;text-align:center;line-height:1.2;font-size:.62rem;color:var(--accent);font-weight:700}
+.tile{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:var(--tw);height:calc(var(--tw)*1.4);background:#fffdf0;color:var(--ink);border-radius:calc(var(--tw)*.12);border:1px solid #bdb79a;border-bottom:calc(var(--tw)*.1) solid #2f8f5f;box-shadow:0 2px 3px rgba(0,0,0,.35);transition:transform .08s;position:relative;user-select:none}
+.tile b{font-size:calc(var(--tw)*.62);line-height:1;font-weight:800}
+.tile i{font-style:normal;font-size:calc(var(--tw)*.34);line-height:1.1;font-weight:700}
+.tile.s0 i{color:var(--man)} .tile.s1 b,.tile.s1 i{color:var(--pin)} .tile.s2 b,.tile.s2 i{color:var(--sou)}
+.tile.red{background:#fff0ec;border-color:#d33}
+.tile.red b{color:#d11}
+.tile.red::after{content:"";position:absolute;top:calc(var(--tw)*.07);right:calc(var(--tw)*.07);width:calc(var(--tw)*.2);height:calc(var(--tw)*.2);border-radius:50%;background:#e11}
+.tile.hl{outline:3px solid var(--accent);outline-offset:1px}
+.mini{--tw:30px}
+.act{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.tsumo{background:#e11;color:#fff;font-size:1.1rem;padding:9px 26px}
+.msg{background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 14px;margin:10px 0;font-size:.95rem}
+.msg.win{background:#ffe8a0;font-weight:700}
+.msg .good{color:#17803d;font-weight:700} .msg .bad{color:#c0282d;font-weight:700}
+.hist{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.chip{flex:0 0 auto;background:rgba(0,0,0,.28);border:2px solid transparent;color:#fff;border-radius:8px;padding:3px 6px;cursor:pointer;display:flex;align-items:center;gap:4px;font-size:.8rem}
+.chip.sel{border-color:var(--accent)}
+.chip.ok{box-shadow:inset 0 -3px 0 #3ec46d} .chip.ng{box-shadow:inset 0 -3px 0 #e5484d}
+.chip .tile{--tw:20px}
+.rev{background:var(--panel);color:var(--ink);border-radius:10px;padding:10px 12px}
+.rev h3{margin:0 0 8px;font-size:1rem}
+.rev .hand{margin-bottom:10px}
+.rev .tile{--tw:clamp(20px,5vw,32px)}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:5px 6px;border-bottom:1px solid #ddd5b8;text-align:left;vertical-align:middle}
+th{font-size:.75rem;color:#6b6648}
+tr.me td{background:#fff1c2} tr.best td:first-child{box-shadow:inset 4px 0 #3ec46d}
+.tag{display:inline-block;font-size:.68rem;border-radius:4px;padding:0 5px;margin-right:3px;color:#fff;font-weight:700}
+.tag.me{background:#e08a00} .tag.best{background:#2aa557}
+.uk{display:flex;flex-wrap:wrap;gap:3px}
+.uk .u{display:flex;flex-direction:column;align-items:center;font-size:.68rem;line-height:1.2}
+.uk .u .tile{--tw:clamp(18px,4.2vw,26px)}
+.total{font-weight:800;font-size:1rem}
+.small{font-size:.8rem;color:#cfe6d8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🀄 1人麻雀 牌効率練習 <span class="small">（字牌なし・赤3枚）</span></h1>
+  <div class="bar">
+    <button class="btn" id="newBtn">新規ゲーム</button>
+    <label><input type="checkbox" id="optSh" checked> シャンテン数を表示</label>
+    <label><input type="checkbox" id="optHint"> 受入れヒントを表示</label>
+    <label>制限 <select id="optLimit">
+      <option value="12">12巡</option><option value="18" selected>18巡</option>
+      <option value="24">24巡</option><option value="95">制限なし</option></select></label>
+  </div>
+  <div class="info">
+    <span>巡目 <b id="turn">-</b></span>
+    <span>牌山残り <b id="wall">-</b></span>
+    <span class="sh" id="shBox"></span>
+  </div>
+
+  <div class="sec"><h2>河（捨て牌）</h2><div class="river" id="river"></div></div>
+
+  <div class="sec">
+    <h2>手牌 <span class="small">（牌をクリックで打牌）</span></h2>
+    <div class="hand" id="hand"></div>
+    <div class="act"><button class="btn tsumo" id="tsumoBtn" style="display:none">ツモ！</button></div>
+  </div>
+
+  <div id="msg"></div>
+
+  <div class="sec">
+    <h2>打牌の振り返り <span class="small">（履歴をクリックで各打牌の受入れ枚数を確認）</span></h2>
+    <div class="hist" id="hist"></div>
+    <div id="rev"></div>
+  </div>
+</div>
+
+<script>
+/* ===== 牌・シャンテン計算 ===== */
+const SUIT = ['萬','筒','索'];
+const tname = k => (k % 9 + 1) + SUIT[(k / 9) | 0];
+
+function tileHTML(k, red, extra) {
+  const s = (k / 9) | 0;
+  return `<span class="tile s${s}${red ? ' red' : ''}${extra ? ' ' + extra : ''}"><b>${k % 9 + 1}</b><i>${SUIT[s]}</i></span>`;
+}
+
+function shNormal(c) {
+  let best = 8;
+  (function dfs(i, m, t, p) {
+    while (i < 27 && c[i] === 0) i++;
+    if (i >= 27) {
+      const s = 8 - 2 * m - Math.min(t, 4 - m) - p;
+      if (s < best) best = s;
+      return;
+    }
+    const n = i % 9;
+    if (c[i] >= 3) { c[i] -= 3; dfs(i, m + 1, t, p); c[i] += 3; }
+    if (n <= 6 && c[i + 1] > 0 && c[i + 2] > 0) { c[i]--; c[i + 1]--; c[i + 2]--; dfs(i, m + 1, t, p); c[i]++; c[i + 1]++; c[i + 2]++; }
+    if (c[i] >= 2) {
+      if (!p) { c[i] -= 2; dfs(i, m, t, 1); c[i] += 2; }
+      c[i] -= 2; dfs(i, m, t + 1, p); c[i] += 2;
+    }
+    if (n <= 7 && c[i + 1] > 0) { c[i]--; c[i + 1]--; dfs(i, m, t + 1, p); c[i]++; c[i + 1]++; }
+    if (n <= 6 && c[i + 2] > 0) { c[i]--; c[i + 2]--; dfs(i, m, t + 1, p); c[i]++; c[i + 2]++; }
+    c[i]--; dfs(i, m, t, p); c[i]++;
+  })(0, 0, 0, 0);
+  return best;
+}
+function shChiitoi(c) {
+  let pairs = 0, kinds = 0;
+  for (let i = 0; i < 27; i++) { if (c[i] >= 2) pairs++; if (c[i] >= 1) kinds++; }
+  return 6 - pairs + Math.max(0, 7 - kinds);
+}
+const shCache = new Map();
+function shanten(c) {
+  const key = c.join('');
+  let v = shCache.get(key);
+  if (v === undefined) { v = Math.min(shNormal(c.slice()), shChiitoi(c)); shCache.set(key, v); }
+  return v;
+}
+const counts = tiles => { const c = Array(27).fill(0); tiles.forEach(t => c[t.k]++); return c; };
+const shLabel = s => s < 0 ? '和了形' : s === 0 ? 'テンパイ' : s + 'シャンテン';
+
+/* 14枚の手牌から、各打牌候補の（向聴数・受入れ牌と枚数）を求める */
+function analyze(tiles14, disc) {
+  const c = counts(tiles14), opts = [];
+  for (let k = 0; k < 27; k++) {
+    if (!c[k]) continue;
+    c[k]--;
+    const s = shanten(c), uk = [];
+    let total = 0;
+    for (let t = 0; t < 27; t++) {
+      const rem = 4 - c[t] - disc[t] - (t === k ? 1 : 0);
+      if (rem <= 0) continue;
+      c[t]++;
+      if (shanten(c) < s) { uk.push({ t, n: rem }); total += rem; }
+      c[t]--;
+    }
+    c[k]++;
+    opts.push({ k, s, uk, total });
+  }
+  opts.sort((a, b) => a.s - b.s || b.total - a.total || a.k - b.k);
+  return opts;
+}
+
+/* ===== ゲーム状態 ===== */
+let G = null, uid = 0;
+const $ = id => document.getElementById(id);
+const sortTiles = a => a.slice().sort((x, y) => x.k - y.k || x.red - y.red);
+const opt = { sh: true, hint: false, limit: 18 };
+try { Object.assign(opt, JSON.parse(localStorage.getItem('mj-opt') || '{}')); } catch (e) {}
+function saveOpt() { try { localStorage.setItem('mj-opt', JSON.stringify(opt)); } catch (e) {} }
+
+function newGame() {
+  const wall = [];
+  for (let k = 0; k < 27; k++) for (let n = 0; n < 4; n++)
+    wall.push({ id: uid++, k, red: k % 9 === 4 && n === 0 ? 1 : 0 });   // 5m,5p,5s に赤1枚ずつ
+  for (let i = wall.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [wall[i], wall[j]] = [wall[j], wall[i]]; }
+  G = { wall, hand: sortTiles(wall.splice(0, 13)), drawn: null, disc: [], discCnt: Array(27).fill(0),
+        hist: [], turn: 0, limit: opt.limit, over: null, sel: -1, an: [], sh: 0 };
+  draw();
+  render();
+}
+function draw() {
+  G.turn++;
+  G.drawn = G.wall.pop();
+  const all = G.hand.concat(G.drawn);
+  G.an = analyze(all, G.discCnt);
+  G.sh = shanten(counts(all));
+}
+function discard(id) {
+  if (!G || G.over) return;
+  const all = G.hand.concat(G.drawn), t = all.find(x => x.id === id);
+  if (!t) return;
+  const mine = G.an.find(o => o.k === t.k), best = G.an[0];
+  G.hist.push({ turn: G.turn, hand: G.hand, drawn: G.drawn, disc: t, opts: G.an,
+                ok: mine.s === best.s && mine.total === best.total });
+  G.sel = G.hist.length - 1;
+  G.disc.push(t); G.discCnt[t.k]++;
+  G.hand = sortTiles(all.filter(x => x.id !== id));
+  G.drawn = null;
+  if (G.turn >= G.limit || !G.wall.length) {
+    const s = shanten(counts(G.hand));
+    G.over = { type: 'draw', tenpai: s === 0 };
+    G.an = []; G.sh = s;
+  } else draw();
+  render();
+}
+function tsumo() {
+  if (!G || G.over || G.sh !== -1) return;
+  const reds = G.hand.concat(G.drawn).filter(t => t.red).length;
+  G.over = { type: 'win', reds };
+  render();
+}
+
+/* ===== 描画 ===== */
+function render() {
+  $('optSh').checked = opt.sh; $('optHint').checked = opt.hint; $('optLimit').value = opt.limit;
+  $('turn').textContent = G.over ? `${G.hist.length} / ${G.limit}` : `${G.turn} / ${G.limit}`;
+  $('wall').textContent = G.wall.length;
+  const shBox = $('shBox');
+  shBox.classList.toggle('hidden', !opt.sh);
+  shBox.textContent = shLabel(G.sh);
+
+  $('river').innerHTML = G.disc.map(t => tileHTML(t.k, t.red)).join('');
+
+  // 手牌
+  const byK = {}; G.an.forEach(o => byK[o.k] = o);
+  const cell = t => {
+    let lab = '';
+    if (opt.hint && byK[t.k]) lab = (opt.sh ? (byK[t.k].s < 0 ? '和了' : byK[t.k].s === 0 ? '聴' : byK[t.k].s + '向') + '<br>' : '') + byK[t.k].total + '枚';
+    return `<button class="tw" data-id="${t.id}" ${G.over ? 'disabled' : ''} title="${tname(t.k)}${t.red ? '(赤)' : ''}を切る">${tileHTML(t.k, t.red)}<span class="lab">${lab}</span></button>`;
+  };
+  let h = G.hand.map(cell).join('');
+  if (G.drawn) h += '<span class="gap"></span>' + cell(G.drawn);
+  $('hand').innerHTML = h;
+  $('tsumoBtn').style.display = !G.over && G.sh === -1 ? '' : 'none';
+
+  // メッセージ
+  let msg = '';
+  if (G.over && G.over.type === 'win')
+    msg = `<div class="msg win">🎉 ツモ和了！ ${G.hist.length + 1}巡目 ／ 赤ドラ ${G.over.reds}枚</div>`;
+  else if (G.over)
+    msg = `<div class="msg">流局（${G.over.tenpai ? 'テンパイ' : 'ノーテン'}）</div>`;
+  else if (G.sh === -1)
+    msg = `<div class="msg win">和了形です！「ツモ！」を押してください。</div>`;
+  else if (!G.hist.length)
+    msg = `<div class="msg">牌をクリックして打牌しましょう。打牌するたびに、下で受入れ枚数を振り返れます。</div>`;
+  if (G.over && G.hist.length) {
+    const ok = G.hist.filter(x => x.ok).length;
+    msg += `<div class="msg">📊 最善手一致率：<b>${ok} / ${G.hist.length}</b>（${Math.round(ok * 100 / G.hist.length)}%）　<button class="btn" onclick="newGame()">もう一局</button></div>`;
+  }
+  if (G.hist.length && !G.over) {
+    const l = G.hist[G.hist.length - 1], m = l.opts.find(o => o.k === l.disc.k), b = l.opts[0];
+    msg += `<div class="msg">直前の打牌：<b>${tname(l.disc.k)}</b> → 受入れ ${m.total}枚${opt.sh ? '（' + shLabel(m.s) + '）' : ''}　` +
+      (l.ok ? '<span class="good">✔ 最善（同等）</span>'
+            : `<span class="bad">最善は ${tname(b.k)}（受入れ ${b.total}枚${opt.sh ? '・' + shLabel(b.s) : ''}）</span>`) + '</div>';
+  }
+  $('msg').innerHTML = msg;
+
+  // 履歴
+  $('hist').innerHTML = G.hist.map((x, i) =>
+    `<button class="chip ${x.ok ? 'ok' : 'ng'} ${i === G.sel ? 'sel' : ''}" data-i="${i}">${x.turn}巡 ${tileHTML(x.disc.k, x.disc.red)}</button>`).join('')
+    || '<span class="small">まだ打牌がありません</span>';
+  renderReview();
+}
+
+function ukHTML(uk) {
+  return uk.length ? '<div class="uk">' + uk.map(u => `<div class="u">${tileHTML(u.t, 0)}${u.n}枚</div>`).join('') + '</div>' : '<span class="small">なし</span>';
+}
+function renderReview() {
+  const x = G.hist[G.sel];
+  if (!x) { $('rev').innerHTML = ''; return; }
+  const all = x.hand.concat(x.drawn);
+  const handHTML = x.hand.map(t => tileHTML(t.k, t.red, t.id === x.disc.id ? 'hl' : '')).join('') +
+    '<span class="gap"></span>' + tileHTML(x.drawn.k, x.drawn.red, x.drawn.id === x.disc.id ? 'hl' : '');
+  const best = x.opts[0];
+  const rows = x.opts.map(o => {
+    const isMe = o.k === x.disc.k, isBest = o.s === best.s && o.total === best.total;
+    return `<tr class="${isMe ? 'me' : ''} ${isBest ? 'best' : ''}">
+      <td>${isBest ? '<span class="tag best">最善</span>' : ''}${isMe ? '<span class="tag me">あなた</span>' : ''}<br>打 ${tileHTML(o.k, 0, 'mini')}</td>
+      ${opt.sh ? `<td>${shLabel(o.s)}</td>` : ''}
+      <td class="total">${o.total}枚</td><td>${ukHTML(o.uk)}</td></tr>`;
+  }).join('');
+  $('rev').innerHTML = `<div class="rev"><h3>${x.turn}巡目の打牌（受入れ＝残り牌の枚数。自分の手牌・河は除く）</h3>
+    <div class="hand">${handHTML}</div>
+    <table><tr><th>打牌</th>${opt.sh ? '<th>打牌後</th>' : ''}<th>受入れ</th><th>有効牌</th></tr>${rows}</table></div>`;
+}
+
+/* ===== イベント ===== */
+$('hand').addEventListener('click', e => { const b = e.target.closest('.tw'); if (b) discard(+b.dataset.id); });
+$('hist').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { G.sel = +b.dataset.i; render(); } });
+$('tsumoBtn').onclick = tsumo;
+$('newBtn').onclick = newGame;
+$('optSh').onchange = e => { opt.sh = e.target.checked; saveOpt(); render(); };
+$('optHint').onchange = e => { opt.hint = e.target.checked; saveOpt(); render(); };
+$('optLimit').onchange = e => { opt.limit = +e.target.value; saveOpt(); newGame(); };
+newGame();
+</script>
+</body>
+</html>
