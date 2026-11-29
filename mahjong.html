@@ -8,7 +8,7 @@
 :root{
   --felt:#1d5b3f; --felt2:#164a33; --panel:#fffdf6; --ink:#1c1c1c;
   --man:#c0282d; --pin:#1b5cb8; --sou:#1c8a4a; --accent:#f2b705;
-  --tw:clamp(26px,6.4vw,46px); --rw:clamp(18px,4vw,28px);
+  --tw:clamp(20px,5.3vw,46px); --rw:clamp(18px,4vw,28px);
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--felt2);color:#f5f5f0;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.5}
@@ -27,18 +27,14 @@ select{padding:4px;border-radius:6px}
 .sec h2{font-size:.85rem;margin:0 0 6px;color:#cfe6d8;font-weight:600}
 .river{display:flex;flex-wrap:wrap;gap:2px;min-height:calc(var(--rw)*1.4 + 4px)}
 .river .tile{--tw:var(--rw)}
-.hand{display:flex;flex-wrap:wrap;gap:3px;align-items:flex-end}
+.hand{display:flex;flex-wrap:wrap;gap:2px;align-items:flex-end}
 .hand .gap{width:calc(var(--tw)*.5)}
 .tw{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;font-size:.7rem}
 .tw:hover .tile,.tw:focus-visible .tile{transform:translateY(-6px)}
 .tw .lab{min-height:1.1em;text-align:center;line-height:1.2;font-size:.62rem;color:var(--accent);font-weight:700}
-.tile{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:var(--tw);height:calc(var(--tw)*1.4);background:#fffdf0;color:var(--ink);border-radius:calc(var(--tw)*.12);border:1px solid #bdb79a;border-bottom:calc(var(--tw)*.1) solid #2f8f5f;box-shadow:0 2px 3px rgba(0,0,0,.35);transition:transform .08s;position:relative;user-select:none}
-.tile b{font-size:calc(var(--tw)*.62);line-height:1;font-weight:800}
-.tile i{font-style:normal;font-size:calc(var(--tw)*.34);line-height:1.1;font-weight:700}
-.tile.s0 i{color:var(--man)} .tile.s1 b,.tile.s1 i{color:var(--pin)} .tile.s2 b,.tile.s2 i{color:var(--sou)}
-.tile.red{background:#fff0ec;border-color:#d33}
-.tile.red b{color:#d11}
-.tile.red::after{content:"";position:absolute;top:calc(var(--tw)*.07);right:calc(var(--tw)*.07);width:calc(var(--tw)*.2);height:calc(var(--tw)*.2);border-radius:50%;background:#e11}
+.tile{display:inline-block;width:var(--tw);height:calc(var(--tw)*1.4 + var(--tw)*.14);background:linear-gradient(#fbf9ee,#efe9d2);border-radius:calc(var(--tw)*.1);border:1px solid #b9b295;border-bottom:calc(var(--tw)*.14) solid #e9a32c;box-shadow:0 2px 3px rgba(0,0,0,.4),inset 0 1px 0 #fff;transition:transform .08s;user-select:none;overflow:hidden;line-height:0}
+.tile svg{width:100%;height:100%;display:block}
+.tile.red{box-shadow:0 2px 3px rgba(0,0,0,.4),inset 0 0 0 1px #f3b4a8}
 .tile.hl{outline:3px solid var(--accent);outline-offset:1px}
 .mini{--tw:30px}
 .act{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
@@ -107,9 +103,67 @@ tr.me td{background:#fff1c2} tr.best td:first-child{box-shadow:inset 4px 0 #3ec4
 const SUIT = ['萬','筒','索'];
 const tname = k => (k % 9 + 1) + SUIT[(k / 9) | 0];
 
+const KAN = ['一','二','三','四','五','六','七','八','九'];
+const COL = { B: '#1b5cb8', G: '#1c8a4a', R: '#d4161c' };
+const PIN = {
+  1: [[30,42,21,'B']],
+  2: [[30,22,11,'G'],[30,62,11,'B']],
+  3: [[15,18,9,'B'],[30,42,9,'R'],[45,66,9,'G']],
+  4: [[18,24,10,'B'],[42,24,10,'G'],[18,60,10,'G'],[42,60,10,'B']],
+  5: [[18,24,10,'B'],[42,24,10,'G'],[30,42,10,'R'],[18,60,10,'G'],[42,60,10,'B']],
+  6: [[18,16,10,'G'],[42,16,10,'G'],[18,42,10,'R'],[42,42,10,'R'],[18,68,10,'R'],[42,68,10,'R']],
+  7: [[14,12,7,'G'],[30,20,7,'G'],[46,28,7,'G'],[18,52,8,'R'],[42,52,8,'R'],[18,70,8,'R'],[42,70,8,'R']],
+  8: [[20,14,8,'B'],[40,14,8,'B'],[20,32,8,'B'],[40,32,8,'B'],[20,52,8,'B'],[40,52,8,'B'],[20,70,8,'B'],[40,70,8,'B']],
+  9: [[14,20,8,'G'],[30,20,8,'R'],[46,20,8,'B'],[14,42,8,'G'],[30,42,8,'R'],[46,42,8,'B'],[14,64,8,'G'],[30,64,8,'R'],[46,64,8,'B']]
+};
+function pinCircle(x, y, r, c) {
+  let g = `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${c}" stroke-width="2.2"/><circle cx="${x}" cy="${y}" r="${r * .66}" fill="${c}"/>`;
+  g += `<circle cx="${x}" cy="${y}" r="${r * .38}" fill="#fff"/><circle cx="${x}" cy="${y}" r="${r * .2}" fill="${c}"/>`;
+  return g;
+}
+function bamboo(x, top, h, c) {
+  const w = 9;
+  let g = `<rect x="${x - w / 2}" y="${top}" width="${w}" height="${h}" rx="3.5" fill="${c}" stroke="#0e4d28" stroke-width=".8"/>`;
+  g += `<rect x="${x - w / 2 + 1.6}" y="${top + 2}" width="1.8" height="${h - 4}" rx=".9" fill="#fff" opacity=".35"/>`;
+  g += `<line x1="${x - w / 2}" x2="${x + w / 2}" y1="${top + h / 2}" y2="${top + h / 2}" stroke="#fff" stroke-width="1.6"/>`;
+  return g;
+}
+function souBody(n, red) {
+  const c = k => red ? COL.R : COL[k];
+  if (n === 1) return `<g><ellipse cx="30" cy="50" rx="13" ry="17" fill="${c('G')}"/><circle cx="30" cy="26" r="8" fill="${c('G')}"/><path d="M36 26l10 3-10 3z" fill="#e8a21b"/><circle cx="32" cy="24" r="1.8" fill="#fff"/><path d="M18 54q12 18 24 0q-12 6-24 0z" fill="${COL.R}"/><path d="M22 66l-6 12M30 68v12M38 66l6 12" stroke="#0e4d28" stroke-width="3" stroke-linecap="round"/></g>`;
+  const L = {
+    2: [[30,6,'G'],[30,44,'G']], 3: [[30,6,'G'],[20,44,'G'],[40,44,'G']],
+    4: [[20,6,'G'],[40,6,'G'],[20,44,'G'],[40,44,'G']],
+    5: [[20,6,'G'],[40,6,'G'],[30,28,'R'],[20,50,'G'],[40,50,'G']],
+    6: [[20,6,'G'],[40,6,'G'],[20,30,'G'],[40,30,'G'],[20,54,'G'],[40,54,'G']],
+    7: [[30,4,'R'],[20,26,'G'],[40,26,'G'],[20,46,'G'],[40,46,'G'],[20,66,'G'],[40,66,'G']],
+    8: [[20,6,'G'],[40,6,'G'],[20,26,'G'],[40,26,'G'],[20,46,'G'],[40,46,'G'],[20,66,'G'],[40,66,'G']],
+    9: [[14,6,'G'],[30,6,'R'],[46,6,'G'],[14,29,'G'],[30,29,'R'],[46,29,'G'],[14,52,'G'],[30,52,'R'],[46,52,'G']]
+  }[n];
+  const h = n >= 7 ? 15 : n >= 5 ? 20 : n >= 4 ? 24 : 32;
+  const hh = n === 9 ? 20 : n === 2 ? 32 : n === 3 ? 32 : h;
+  return L.map(([x, t, k]) => bamboo(x, t, n === 7 && k === 'R' ? 15 : hh, c(k))).join('');
+}
+const svgCache = new Map();
+function tileSVG(k, red) {
+  const key = k * 2 + red;
+  let v = svgCache.get(key);
+  if (v) return v;
+  const n = k % 9 + 1, s = (k / 9) | 0;
+  let body = '';
+  if (s === 0) {
+    const col = red ? COL.R : '#1d1d1d';
+    body = `<text x="30" y="40" text-anchor="middle" font-size="36" font-weight="700" fill="${red ? COL.R : '#1d1d1d'}" font-family="'Noto Serif JP','Hiragino Mincho ProN','Yu Mincho',serif">${KAN[n - 1]}</text>` +
+           `<text x="30" y="74" text-anchor="middle" font-size="30" font-weight="700" fill="${COL.R}" font-family="'Noto Serif JP','Hiragino Mincho ProN','Yu Mincho',serif">萬</text>`;
+  } else if (s === 1) {
+    body = PIN[n].map(([x, y, r, c]) => pinCircle(x, y, r, red ? COL.R : COL[c])).join('');
+  } else body = souBody(n, red);
+  v = `<svg viewBox="0 0 60 84" aria-hidden="true">${body}</svg>`;
+  svgCache.set(key, v);
+  return v;
+}
 function tileHTML(k, red, extra) {
-  const s = (k / 9) | 0;
-  return `<span class="tile s${s}${red ? ' red' : ''}${extra ? ' ' + extra : ''}"><b>${k % 9 + 1}</b><i>${SUIT[s]}</i></span>`;
+  return `<span class="tile${extra ? ' ' + extra : ''}">${tileSVG(k, red)}</span>`;
 }
 
 function shNormal(c) {
